@@ -90,6 +90,8 @@ struct CitySearchView: View {
                         .foregroundStyle(.green)
                 }
             }
+            // Bez tohoto by tlačítko reagovalo jen na text; průhledná mezera (Spacer) by klepnutí nezachytila.
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(alreadyAdded)
