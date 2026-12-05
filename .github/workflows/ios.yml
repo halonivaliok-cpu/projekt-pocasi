@@ -109,16 +109,44 @@ jobs:
           name: xcodeproj
           path: WeatherFavorites.xcodeproj
 
-      - name: Ulozit vygenerovany .xcodeproj do repozitare (po uspesnych testech)
+      - name: Ulozit vygenerovany .xcodeproj a screenshoty do repozitare (po uspesnych testech)
         if: success() && github.ref == 'refs/heads/main'
         run: |
           git config user.name "halonivaliok-cpu"
           git config user.email "halonivaliok-cpu@users.noreply.github.com"
           git add -f WeatherFavorites.xcodeproj
+          # Screenshoty z UI testu se ulozi jen jednou (aby se kazdym behem nevytvarel novy commit).
+          if [ ! -d docs/screenshots ] && [ -d screenshots ]; then
+            mkdir -p docs/screenshots
+            python3 - <<'PY'
+          import json, os, re, shutil
+          src, dst = "screenshots", "docs/screenshots"
+          done = set()
+          try:
+              manifest = json.load(open(os.path.join(src, "manifest.json")))
+          except Exception as e:
+              print("bez manifestu:", e)
+              manifest = []
+          for test in manifest:
+              for att in test.get("attachments", []):
+                  human = att.get("suggestedHumanReadableName", "")
+                  name = re.sub(r"_\d+_[0-9A-Fa-f-]{36}$", "", os.path.splitext(human)[0])
+                  f = att.get("exportedFileName", "")
+                  if name and name not in done and os.path.exists(os.path.join(src, f)):
+                      shutil.copy(os.path.join(src, f), os.path.join(dst, name + (os.path.splitext(f)[1] or ".png")))
+                      done.add(name)
+          if not done:
+              for i, f in enumerate(sorted(x for x in os.listdir(src) if x.lower().endswith(".png"))):
+                  shutil.copy(os.path.join(src, f), os.path.join(dst, "screenshot-%02d.png" % i))
+          print("screenshoty:", sorted(os.listdir(dst)))
+          PY
+            git add docs/screenshots
+          fi
           if git diff --cached --quiet; then
-            echo "Xcode projekt beze zmeny"
+            echo "Beze zmeny"
           else
-            git commit -m "Pridat vygenerovany Xcode projekt"
+            git commit -m "Pridat vygenerovany Xcode projekt a screenshoty z testu"
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
 
