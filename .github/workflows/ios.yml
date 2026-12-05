@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-and-test:
     runs-on: macos-15
@@ -105,6 +108,19 @@ jobs:
         with:
           name: xcodeproj
           path: WeatherFavorites.xcodeproj
+
+      - name: Ulozit vygenerovany .xcodeproj do repozitare (po uspesnych testech)
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "halonivaliok-cpu"
+          git config user.email "halonivaliok-cpu@users.noreply.github.com"
+          git add -f WeatherFavorites.xcodeproj
+          if git diff --cached --quiet; then
+            echo "Xcode projekt beze zmeny"
+          else
+            git commit -m "Pridat vygenerovany Xcode projekt"
+            git push origin HEAD:main
+          fi
 
   unsigned-ipa:
     runs-on: macos-15
