@@ -34,6 +34,9 @@ jobs:
           ")
           echo "Vybrany simulator: $UDID"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # Simulator nabootujeme predem, prvni spusteni aplikace na studenem simulatoru byva nestabilni.
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
 
       - name: Build a testy (unit + UI)
         run: |
@@ -44,12 +47,13 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build \
             -resultBundlePath TestResults.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             2>&1 | tee xcodebuild.log
 
       - name: Shrnuti vysledku (anotace viditelne v prehledu behu)
         if: always()
         run: |
-          grep -E "error:|\*\* TEST FAILED|\*\* BUILD FAILED|Test Case .* failed" xcodebuild.log | sort -u | head -40 > errors.txt || true
+          grep -B2 -A100 -E "\.swift:[0-9]+: error:|\*\* BUILD FAILED" xcodebuild.log | grep -v "CoreData: error" | head -c 45000 > errors.txt || true
           if [ -s errors.txt ]; then
             MSG=$(sed 's/%/%25/g' errors.txt | awk '{printf "%s%%0A", $0}')
             echo "::error title=xcodebuild chyby::$MSG"

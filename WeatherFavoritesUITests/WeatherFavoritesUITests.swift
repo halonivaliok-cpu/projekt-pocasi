@@ -59,6 +59,8 @@ final class WeatherFavoritesUITests: XCTestCase {
         let result = element(app, "result-1")
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         result.tap()
+        // Počkáme, až se okno hledání úplně zavře, jinak by další klepnutí zasáhlo mizící okno.
+        waitUntilGone(app.textFields["searchField"])
     }
 
     // MARK: - Testy
@@ -113,7 +115,10 @@ final class WeatherFavoritesUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
-        XCTAssertTrue(element(app, "temperatureLabel").waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            element(app, "temperatureLabel").waitForExistence(timeout: 5),
+            "Detail se neotevřel nebo chybí teplota. Obrazovka:\n\(app.debugDescription)"
+        )
         attachScreenshot("5-detail-mesta")
     }
 
